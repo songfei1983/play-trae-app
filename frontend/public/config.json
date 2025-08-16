@@ -1,0 +1,17 @@
+{
+  "storage": {
+    "mode": "api",
+    "description": "Storage mode: 'local' for browser localStorage, 'api' for server API"
+  },
+  "api": {
+    "baseUrl": "http://localhost:3000/api",
+    "timeout": 10000,
+    "retryAttempts": 3,
+    "description": "API configuration when mode is set to 'api'"
+  },
+  "app": {
+    "name": "情绪疗愈日记",
+    "version": "1.0.0",
+    "description": "Application configuration"
+  }
+}
