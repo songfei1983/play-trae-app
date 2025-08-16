@@ -14,9 +14,36 @@ datasources:
     uid: tempo
     jsonData:
       httpMethod: GET
-      tracesToLogs:
-        datasourceUid: 'loki'
-      serviceMap:
-        datasourceUid: 'prometheus'
+      # 启用搜索功能
+      search:
+        hide: false
+      # 配置节点图
       nodeGraph:
         enabled: true
+      # 配置服务图
+      serviceMap:
+        datasourceUid: 'prometheus'
+      # 配置trace到日志的关联（如果有Loki）
+      tracesToLogs:
+        datasourceUid: 'loki'
+        tags: ['job', 'instance', 'pod', 'namespace']
+        mappedTags: [{ key: 'service.name', value: 'service' }]
+        mapTagNamesEnabled: false
+        spanStartTimeShift: '1h'
+        spanEndTimeShift: '1h'
+        filterByTraceID: false
+        filterBySpanID: false
+      # 配置trace到指标的关联
+      tracesToMetrics:
+        datasourceUid: 'prometheus'
+        tags: [{ key: 'service.name', value: 'service' }, { key: 'job' }]
+        queries:
+          - name: 'Sample query'
+            query: 'sum(rate(traces_spanmetrics_latency_bucket{$$__tags}[5m]))'
+      # 启用Loki搜索
+      lokiSearch:
+        datasourceUid: 'loki'
+      # 配置span条形图
+      spansBar:
+        type: 'Tag'
+        tag: 'http.status_code'

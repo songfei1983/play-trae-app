@@ -9,9 +9,12 @@ const {
 } = require('@opentelemetry/semantic-conventions');
 
 // 创建追踪导出器，指向Grafana Tempo
+const otlpEndpoint = process.env.OTEL_EXPORTER_OTLP_ENDPOINT || 'http://localhost:4318';
 const traceExporter = new OTLPTraceExporter({
-  url: process.env.TEMPO_ENDPOINT || 'http://localhost:4318/v1/traces',
+  url: `${otlpEndpoint}/v1/traces`,
 });
+
+console.log(`🔍 OpenTelemetry配置: 导出端点 = ${otlpEndpoint}/v1/traces`);
 
 // 创建资源信息
 const resource = resourceFromAttributes({
@@ -54,9 +57,17 @@ const sdk = new NodeSDK({
 });
 
 // 初始化追踪
-sdk.start();
-
-console.log('OpenTelemetry tracing initialized successfully');
+try {
+  sdk.start();
+  console.log('✅ OpenTelemetry追踪初始化成功');
+  console.log(`📡 追踪数据将发送到: ${otlpEndpoint}/v1/traces`);
+  console.log(`🏷️  服务名称: ${resource.attributes[ATTR_SERVICE_NAME]}`);
+  console.log(`📦 服务版本: ${resource.attributes[ATTR_SERVICE_VERSION]}`);
+  console.log(`🌍 部署环境: ${resource.attributes[ATTR_DEPLOYMENT_ENVIRONMENT]}`);
+} catch (error) {
+  console.error('❌ OpenTelemetry追踪初始化失败:', error);
+  throw error;
+}
 
 // 优雅关闭
 process.on('SIGTERM', () => {

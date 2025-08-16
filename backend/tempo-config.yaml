@@ -1,5 +1,6 @@
 server:
   http_listen_port: 3200
+  grpc_listen_port: 9095
 
 distributor:
   receivers:
@@ -14,11 +15,30 @@ distributor:
         thrift_http:
         grpc:
     zipkin:
+  ring:
+    kvstore:
+      store: inmemory
 
 ingester:
   trace_idle_period: 10s
   max_block_bytes: 1_000_000
   max_block_duration: 5m
+  lifecycler:
+    ring:
+      kvstore:
+        store: inmemory
+      replication_factor: 1
+
+querier:
+  frontend_worker:
+    frontend_address: localhost:9095
+
+query_frontend:
+  search:
+    duration_slo: 5s
+    throughput_bytes_slo: 1.073741824e+09
+  trace_by_id:
+    duration_slo: 5s
 
 compactor:
   compaction:
@@ -26,6 +46,32 @@ compactor:
     max_block_bytes: 100_000_000
     block_retention: 1h
     compacted_block_retention: 10m
+  ring:
+    kvstore:
+      store: inmemory
+
+metrics_generator:
+  registry:
+    external_labels:
+      source: tempo
+      cluster: docker-compose
+  storage:
+    path: /tmp/tempo/generator/wal
+    remote_write_flush_deadline: 1m
+  ring:
+    kvstore:
+      store: inmemory
+  processor:
+    service_graphs:
+      histogram_buckets: [.1, .2, .4, .8, 1.6, 3.2, 6.4, 12.8]
+      dimensions: ["http.method", "http.target"]
+    span_metrics:
+      histogram_buckets: [.002, .005, .01, .025, .05, .1, .25, .5, 1, 2.5, 5, 10]
+      dimensions: ["http.method", "http.target"]
+      enable_target_info: true
+    local_blocks:
+      filter_server_spans: false
+      max_live_traces: 10000
 
 storage:
   trace:
@@ -38,7 +84,13 @@ storage:
       max_workers: 100
       queue_depth: 10000
 
+memberlist:
+  abort_if_cluster_join_fails: false
+  bind_port: 7946
+  join_members: []
+
 overrides:
   defaults:
     metrics_generator:
-      processors: [service-graphs, span-metrics]
+      processors: [service-graphs, span-metrics, local-blocks]
+      generate_native_histograms: true

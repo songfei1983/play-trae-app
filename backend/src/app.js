@@ -3,7 +3,11 @@ require('dotenv').config();
 
 // 然后初始化追踪（必须在其他模块之前）
 if (process.env.TRACING_ENABLED === 'true') {
+  console.log('🔍 启用分布式追踪功能');
+  console.log(`📡 OTLP端点: ${process.env.OTEL_EXPORTER_OTLP_ENDPOINT}`);
   require('./tracing');
+} else {
+  console.log('⚠️  分布式追踪功能已禁用');
 }
 
 const express = require('express');
@@ -51,12 +55,33 @@ app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
 // 健康检查端点
 app.get('/api/health', (req, res) => {
-  res.json({
+  const healthData = {
     success: true,
     message: '服务运行正常',
     timestamp: new Date().toISOString(),
-    version: '1.0.0'
-  });
+    version: '1.0.0',
+    tracing: {
+      enabled: process.env.TRACING_ENABLED === 'true',
+      endpoint: process.env.OTEL_EXPORTER_OTLP_ENDPOINT || 'not configured'
+    }
+  };
+  
+  // 添加trace信息到响应头，便于调试
+  if (process.env.TRACING_ENABLED === 'true') {
+    const trace = require('@opentelemetry/api').trace;
+    const span = trace.getActiveSpan();
+    if (span) {
+      const spanContext = span.spanContext();
+      res.set('X-Trace-Id', spanContext.traceId);
+      res.set('X-Span-Id', spanContext.spanId);
+      healthData.trace = {
+        traceId: spanContext.traceId,
+        spanId: spanContext.spanId
+      };
+    }
+  }
+  
+  res.json(healthData);
 });
 
 // API路由
