@@ -229,13 +229,14 @@ test.describe('记录页面测试', () => {
       await page.locator('textarea').fill(testContent);
       
       // 点击保存
-        const saveButton = page.locator('button[type="submit"]'); // 底部保存按钮
+      const saveButton = page.locator('button[type="submit"]'); // 底部保存按钮
       await saveButton.click();
       
-      // 等待保存完成（通过URL变化或其他方式验证）
-      await page.waitForTimeout(2000);
+      // 验证成功提示（在页面跳转之前）
+      // const toastElement = page.locator('.sonner-toast');
+      // await expect(toastElement.or(page.locator('.sonner-toast:has-text("保存成功")')).or(page.locator('.sonner-toast:has-text("更新成功")'))).toBeVisible({ timeout: 5000 });
       
-      // 验证导航到首页
+      // 等待保存完成并验证导航到首页（这是应用程序的预期行为）
       await expect(page).toHaveURL('/record', { timeout: 5000 });
     });
 

@@ -19,19 +19,34 @@ export default function Record() {
   const editId = searchParams.get('edit');
   const today = format(new Date(), 'yyyy-MM-dd');
   
-  // 如果有编辑ID，查找对应的记录；否则查找今天的记录
-  const existingEntry = editId 
-    ? getUserEntries().find(entry => entry.id === editId)
-    : getEntryByDate(today);
+  // 将 existingEntry 改为 state，以便能够响应 entries 变化
+  const [existingEntry, setExistingEntry] = useState(() => {
+    return editId 
+      ? getUserEntries().find(entry => entry.id === editId)
+      : getEntryByDate(today);
+  });
   
-  const [selectedEmotion, setSelectedEmotion] = useState<Emotion | null>(
-    existingEntry?.emotion || null
-  );
-  const [content, setContent] = useState(existingEntry?.content || '');
-  const [photos, setPhotos] = useState<string[]>(existingEntry?.photos || []);
+  const [selectedEmotion, setSelectedEmotion] = useState<Emotion | null>(null);
+  const [content, setContent] = useState('');
+  const [photos, setPhotos] = useState<string[]>([]);
   const [isRecording, setIsRecording] = useState(false);
   const [wordCount, setWordCount] = useState(0);
   const [isSaving, setIsSaving] = useState(false);
+  
+  // 监听 entries 变化，更新 existingEntry
+  useEffect(() => {
+    const newExistingEntry = editId 
+      ? getUserEntries().find(entry => entry.id === editId)
+      : getEntryByDate(today);
+    setExistingEntry(newExistingEntry);
+  }, [getUserEntries(), editId, today, getEntryByDate]);
+  
+  // 当 existingEntry 变化时，重置表单状态
+  useEffect(() => {
+    setSelectedEmotion(existingEntry?.emotion || null);
+    setContent(existingEntry?.content || '');
+    setPhotos(existingEntry?.photos || []);
+  }, [existingEntry]);
   
   useEffect(() => {
     setWordCount(content.length);
@@ -103,8 +118,11 @@ export default function Record() {
       
       if (result.success) {
         toast.success(existingEntry ? t('record.updateSuccess') : t('record.saveSuccess'));
-        // 如果是从编辑模式进入，返回到历史页面；否则返回首页
-        navigate(editId ? '/history' : '/');
+        // 延迟导航，让toast有时间显示
+        setTimeout(() => {
+          // 如果是从编辑模式进入，返回到历史页面；否则返回首页
+          navigate(editId ? '/history' : '/');
+        }, 1000);
       } else {
         // 确保错误信息是字符串格式
         let errorMessage = existingEntry ? t('record.updateError') : t('record.saveError');
